@@ -38,14 +38,14 @@ class TicketListCreateView(generics.ListCreateAPIView):
             return Ticket.objects.select_related(
                 'created_by',
                 'assigned_to'
-            ).all()
+            ).all().order_by('-created_at', '-id')
 
         return Ticket.objects.filter(
             Q(created_by=user) | Q(assigned_to=user)
         ).select_related(
             'created_by',
             'assigned_to'
-        ).distinct()
+        ).distinct().order_by('-created_at', '-id')
 
     def perform_create(self, serializer):
         user = self.request.user
@@ -102,11 +102,11 @@ class TicketDetailView(generics.RetrieveUpdateDestroyAPIView):
             return Ticket.objects.select_related(
                 'created_by',
                 'assigned_to'
-            ).all()
+            ).all().order_by('-created_at', '-id')
 
         return Ticket.objects.filter(
             Q(created_by=user) | Q(assigned_to=user)
         ).select_related(
             'created_by',
             'assigned_to'
-        ).distinct()
+        ).distinct().order_by('-created_at', '-id')

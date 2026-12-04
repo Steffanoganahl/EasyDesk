@@ -155,3 +155,21 @@ class TicketAPITests(APITestCase):
         self.assertFalse(
             Ticket.objects.filter(pk=self.ticket.pk).exists()
         )
+
+    def test_ticket_list_is_paginated(self):
+        self.client.force_authenticate(user=self.user)
+
+        for number in range(10):
+            Ticket.objects.create(
+                title=f'Ticket adicional {number}',
+                description='Descripción de prueba.',
+                created_by=self.user,
+                assigned_to=self.user
+            )
+
+        response = self.client.get(self.list_url)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['count'], 11)
+        self.assertEqual(len(response.data['results']), 10)
+        self.assertIsNotNone(response.data['next'])

@@ -1,9 +1,10 @@
+
 import logging
 
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.db.models import Q
+from django.db.models import Q, Count
 from django.shortcuts import render, redirect, get_object_or_404
 
 from tickets.models import Ticket
@@ -56,28 +57,44 @@ def dashboard_view(request):
     user = request.user
 
     if user.role == 'ADMIN':
-        tickets = Ticket.objects.select_related(
-            'created_by',
-            'assigned_to'
-        ).all()
+        tickets = Ticket.objects.all()
     else:
         tickets = Ticket.objects.filter(
             Q(created_by=user) | Q(assigned_to=user)
-        ).select_related(
-            'created_by',
-            'assigned_to'
         ).distinct()
 
+    statistics = tickets.aggregate(
+        total_tickets=Count('id'),
+        open_tickets=Count(
+            'id',
+            filter=Q(status='OPEN')
+        ),
+        in_progress_tickets=Count(
+            'id',
+            filter=Q(status='IN_PROGRESS')
+        ),
+        resolved_tickets=Count(
+            'id',
+            filter=Q(status='RESOLVED')
+        )
+    )
+
+    recent_tickets = tickets.select_related(
+        'created_by',
+        'assigned_to'
+    ).order_by('-created_at', '-id')[:10]
+
     context = {
-        'total_tickets': tickets.count(),
-        'open_tickets': tickets.filter(status='OPEN').count(),
-        'in_progress_tickets': tickets.filter(status='IN_PROGRESS').count(),
-        'resolved_tickets': tickets.filter(status='RESOLVED').count(),
-        'recent_tickets': tickets.order_by('-created_at')[:10],
+        **statistics,
+        'recent_tickets': recent_tickets,
         'is_admin': user.role == 'ADMIN',
     }
 
-    return render(request, 'dashboard/index.html', context)
+    return render(
+        request,
+        'dashboard/index.html',
+        context
+    )
 
 
 @login_required

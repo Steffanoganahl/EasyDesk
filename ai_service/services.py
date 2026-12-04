@@ -1,7 +1,10 @@
+
 import os
 import json
+
 from dotenv import load_dotenv
 from google import genai
+from google.genai import types
 
 
 load_dotenv()
@@ -17,7 +20,15 @@ class GeminiService:
                 'No se encontró la clave GEMINI_API_KEY.'
             )
 
-        self.client = genai.Client(api_key=api_key)
+        self.client = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(
+                timeout=30000,
+                retry_options=types.HttpRetryOptions(
+                    attempts=1
+                )
+            )
+        )
 
     def generate_response(self, prompt):
         response = self.client.models.generate_content(
@@ -26,7 +37,6 @@ class GeminiService:
         )
 
         return response.text
-
 
     def analyze_ticket(self, title, description):
 
@@ -61,10 +71,17 @@ class GeminiService:
             result = json.loads(response)
 
             allowed_categories = [
-                'TECHNICAL', 'ADMINISTRATIVE', 'GENERAL', 'OTHER'
+                'TECHNICAL',
+                'ADMINISTRATIVE',
+                'GENERAL',
+                'OTHER'
             ]
 
-            allowed_priorities = ['LOW', 'MEDIUM', 'HIGH']
+            allowed_priorities = [
+                'LOW',
+                'MEDIUM',
+                'HIGH'
+            ]
 
             if result.get('category') not in allowed_categories:
                 raise ValueError('Categoría no válida.')

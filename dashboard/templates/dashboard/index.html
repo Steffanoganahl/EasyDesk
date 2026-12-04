@@ -1,0 +1,176 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>EasyDesk | Panel de control</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'dashboard/css/styles.css' %}">
+</head>
+
+<body>
+
+<nav class="navbar navbar-dark">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="{% url 'dashboard' %}">
+            EasyDesk
+        </a>
+
+        <div class="d-flex align-items-center gap-3 text-white">
+            <span>{{ request.user.username }}</span>
+
+            {% if is_admin %}
+                <span class="badge bg-warning text-dark">Administrador</span>
+            {% else %}
+                <span class="badge bg-primary">Usuario</span>
+            {% endif %}
+
+            <form method="POST" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-light btn-sm">
+                    Cerrar sesión
+                </button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<main class="container py-5">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Panel de control</h2>
+            <p class="text-muted mb-0">
+                Resumen general de las solicitudes de soporte.
+            </p>
+        </div>
+
+        <a href="{% url 'create_ticket' %}" class="btn btn-primary">
+            + Nueva solicitud
+        </a>
+    </div>
+
+    <div class="row g-3 mb-5">
+
+        <div class="col-md-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Total de tickets</p>
+                    <h3 class="fw-bold mb-0">{{ total_tickets }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Abiertos</p>
+                    <h3 class="fw-bold mb-0">{{ open_tickets }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">En progreso</p>
+                    <h3 class="fw-bold mb-0">{{ in_progress_tickets }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Resueltos</p>
+                    <h3 class="fw-bold mb-0">{{ resolved_tickets }}</h3>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+
+            <h4 class="fw-bold mb-4">Solicitudes recientes</h4>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Título</th>
+                            {% if is_admin %}
+                                <th>Creador</th>
+                            {% endif %}
+                            <th>Encargado</th>
+                            <th>Categoría</th>
+                            <th>Prioridad</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for ticket in recent_tickets %}
+                            <tr>
+                                <td>{{ ticket.id }}</td>
+                                <td class="fw-semibold">{{ ticket.title }}</td>
+
+                                {% if is_admin %}
+                                    <td>{{ ticket.created_by.username }}</td>
+                                {% endif %}
+
+                                <td>
+                                    {% if ticket.assigned_to %}
+                                        {{ ticket.assigned_to.username }}
+                                    {% else %}
+                                        <span class="text-muted">Sin asignar</span>
+                                    {% endif %}
+                                </td>
+
+                                <td>{{ ticket.get_category_display }}</td>
+
+                                <td>
+                                    {% if ticket.priority == 'HIGH' %}
+                                        <span class="badge bg-danger">Alta</span>
+                                    {% elif ticket.priority == 'MEDIUM' %}
+                                        <span class="badge bg-warning text-dark">Media</span>
+                                    {% else %}
+                                        <span class="badge bg-success">Baja</span>
+                                    {% endif %}
+                                </td>
+
+                                <td>{{ ticket.get_status_display }}</td>
+
+                                <td>
+                                    <a href="{% url 'ticket_detail' ticket.id %}"
+                                       class="btn btn-sm btn-outline-primary">
+                                        Ver detalle
+                                    </a>
+                                </td>
+                            </tr>
+
+                        {% empty %}
+                            <tr>
+                                <td colspan="{% if is_admin %}8{% else %}7{% endif %}"
+                                    class="text-center text-muted py-4">
+                                    No hay solicitudes registradas.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+</main>
+
+</body>
+</html>

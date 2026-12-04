@@ -1,0 +1,22 @@
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Entorno virtual
+venv/
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Django
+db.sqlite3
+media/
+staticfiles/
+
+# Sistema operativo y editor
+.DS_Store
+.vscode/
+.idea/
